@@ -1,0 +1,308 @@
+config:
+  target: 'http://localhost:3000'
+  phases:
+    # Warm up phase
+    - duration: 60
+      arrivalRate: 5
+      name: "Warm up"
+    # Ramp up phase
+    - duration: 120
+      arrivalRate: 10
+      rampTo: 50
+      name: "Ramp up load"
+    # Sustained load phase
+    - duration: 180
+      arrivalRate: 50
+      name: "Sustained load"
+    # Spike test
+    - duration: 60
+      arrivalRate: 100
+      name: "Spike test"
+    # Cool down
+    - duration: 60
+      arrivalRate: 10
+      name: "Cool down"
+
+  # Performance thresholds
+  ensure:
+    maxErrorRate: 1  # Max 1% error rate
+    p95: 200         # 95th percentile response time < 200ms
+    p99: 500         # 99th percentile response time < 500ms
+
+  # HTTP configuration
+  http:
+    timeout: 10
+    pool: 50  # Connection pool size
+
+  # Plugins
+  plugins:
+    expect: {}
+    metrics-by-endpoint: {}
+
+  # Variables
+  variables:
+    testEmail: "loadtest_{{ $randomNumber() }}@example.com"
+    testPhone: "+1555{{ $randomNumber() }}"
+
+scenarios:
+  # Scenario 1: Complete User Journey
+  - name: "Complete User Journey"
+    weight: 30
+    flow:
+      # Register new user
+      - post:
+          url: "/api/v1/auth/register"
+          json:
+            email: "user_{{ $randomNumber() }}@example.com"
+            phoneNumber: "+1555{{ $randomNumber() }}"
+            password: "Test@123456"
+            firstName: "Load"
+            lastName: "Test"
+          capture:
+            - json: "$.accessToken"
+              as: "authToken"
+            - json: "$.user.id"
+              as: "userId"
+          expect:
+            - statusCode: 201
+            - contentType: json
+            - hasProperty: accessToken
+
+      # Get user profile
+      - get:
+          url: "/api/v1/users/profile"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      # Browse services
+      - get:
+          url: "/api/v1/services"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      # Get vehicle makes
+      - get:
+          url: "/api/v1/vehicles/makes"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          capture:
+            - json: "$.makes[0].id"
+              as: "makeId"
+          expect:
+            - statusCode: 200
+
+      # Get vehicle models
+      - get:
+          url: "/api/v1/vehicles/models"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          qs:
+            makeId: "{{ makeId }}"
+          capture:
+            - json: "$.models[0].id"
+              as: "modelId"
+          expect:
+            - statusCode: 200
+
+      # Add vehicle
+      - post:
+          url: "/api/v1/vehicles"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          json:
+            makeId: "{{ makeId }}"
+            modelId: "{{ modelId }}"
+            licensePlate: "TEST{{ $randomNumber() }}"
+            vin: "1HGBH41JXMN109186"
+            year: 2020
+            color: "Blue"
+            mileage: 15000
+          capture:
+            - json: "$.vehicle.id"
+              as: "vehicleId"
+          expect:
+            - statusCode: 201
+
+      # Get my vehicles
+      - get:
+          url: "/api/v1/vehicles/my-vehicles"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      # Check available slots
+      - get:
+          url: "/api/v1/appointments/available-slots"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          qs:
+            date: "{{ $randomString(10) }}"
+            duration: 60
+          expect:
+            - statusCode: [200, 400]
+
+      # Logout
+      - post:
+          url: "/api/v1/auth/logout"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+  # Scenario 2: Browse and Search
+  - name: "Browse and Search"
+    weight: 40
+    flow:
+      # Health check
+      - get:
+          url: "/health"
+          expect:
+            - statusCode: 200
+
+      # Browse services
+      - get:
+          url: "/api/v1/services"
+          expect:
+            - statusCode: 200
+            - contentType: json
+
+      # Get service categories
+      - get:
+          url: "/api/v1/services"
+          qs:
+            category: "MAINTENANCE"
+          expect:
+            - statusCode: 200
+
+      # Get vehicle makes
+      - get:
+          url: "/api/v1/vehicles/makes"
+          expect:
+            - statusCode: 200
+
+      # Think time
+      - think: 2
+
+      # Search services
+      - get:
+          url: "/api/v1/services"
+          qs:
+            search: "oil"
+          expect:
+            - statusCode: 200
+
+  # Scenario 3: Authenticated User Operations
+  - name: "Authenticated User Operations"
+    weight: 20
+    flow:
+      # Login
+      - post:
+          url: "/api/v1/auth/login"
+          json:
+            emailOrPhone: "test@example.com"
+            password: "Test@123456"
+          capture:
+            - json: "$.accessToken"
+              as: "token"
+          expect:
+            - statusCode: [200, 401]
+
+      - if: "{{ token }}"
+        then:
+          # Get profile
+          - get:
+              url: "/api/v1/users/profile"
+              headers:
+                Authorization: "Bearer {{ token }}"
+              expect:
+                - statusCode: 200
+
+          # Get appointments
+          - get:
+              url: "/api/v1/appointments/my-appointments"
+              headers:
+                Authorization: "Bearer {{ token }}"
+              expect:
+                - statusCode: 200
+
+          # Get vehicles
+          - get:
+              url: "/api/v1/vehicles/my-vehicles"
+              headers:
+                Authorization: "Bearer {{ token }}"
+              expect:
+                - statusCode: 200
+
+          # Get payments
+          - get:
+              url: "/api/v1/payments/my-payments"
+              headers:
+                Authorization: "Bearer {{ token }}"
+              expect:
+                - statusCode: 200
+
+          # Get notifications
+          - get:
+              url: "/api/v1/notifications/my-notifications"
+              headers:
+                Authorization: "Bearer {{ token }}"
+              expect:
+                - statusCode: 200
+
+  # Scenario 4: Admin Operations
+  - name: "Admin Operations"
+    weight: 10
+    flow:
+      # Admin login (assumes admin user exists)
+      - post:
+          url: "/api/v1/auth/login"
+          json:
+            emailOrPhone: "admin@towncar.com"
+            password: "Admin@123456"
+          capture:
+            - json: "$.accessToken"
+              as: "adminToken"
+          expect:
+            - statusCode: [200, 401]
+
+      - if: "{{ adminToken }}"
+        then:
+          # Get all users
+          - get:
+              url: "/api/v1/users"
+              headers:
+                Authorization: "Bearer {{ adminToken }}"
+              expect:
+                - statusCode: [200, 403]
+
+          # Get all appointments
+          - get:
+              url: "/api/v1/appointments"
+              headers:
+                Authorization: "Bearer {{ adminToken }}"
+              qs:
+                page: 1
+                limit: 20
+              expect:
+                - statusCode: [200, 403]
+
+          # Get dashboard stats
+          - get:
+              url: "/api/v1/users/dashboard/stats"
+              headers:
+                Authorization: "Bearer {{ adminToken }}"
+              expect:
+                - statusCode: [200, 403]
+
+          # Get payment analytics
+          - get:
+              url: "/api/v1/payments/analytics/revenue"
+              headers:
+                Authorization: "Bearer {{ adminToken }}"
+              expect:
+                - statusCode: [200, 403]

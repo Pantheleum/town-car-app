@@ -1,0 +1,153 @@
+config:
+  target: "http://localhost:3000"
+  phases:
+    # Warm-up phase
+    - duration: 60
+      arrivalRate: 5
+      name: "Warm up"
+    # Ramp up phase
+    - duration: 120
+      arrivalRate: 10
+      rampTo: 50
+      name: "Ramp up load"
+    # Sustained load
+    - duration: 300
+      arrivalRate: 50
+      name: "Sustained load"
+    # Spike test
+    - duration: 60
+      arrivalRate: 100
+      name: "Spike test"
+  payload:
+    path: "./test-data.csv"
+    fields:
+      - email
+      - password
+  defaults:
+    headers:
+      Content-Type: "application/json"
+  plugins:
+    expect: {}
+    metrics-by-endpoint: {}
+
+scenarios:
+  # Authentication Flow
+  - name: "User Authentication"
+    weight: 20
+    flow:
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "test{{ $randomNumber() }}@example.com"
+            password: "Test123!@#"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+          expect:
+            - statusCode: 200
+            - contentType: json
+
+  # Browse Services
+  - name: "Browse Services"
+    weight: 30
+    flow:
+      - get:
+          url: "/api/services"
+          expect:
+            - statusCode: 200
+            - contentType: json
+      - get:
+          url: "/api/services?category=maintenance"
+          expect:
+            - statusCode: 200
+
+  # Create Appointment Flow
+  - name: "Create Appointment"
+    weight: 25
+    flow:
+      # Login first
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "customer@test.com"
+            password: "Customer123!@#"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+      # Get vehicles
+      - get:
+          url: "/api/vehicles"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          capture:
+            - json: "$.vehicles[0].id"
+              as: "vehicleId"
+      # Get services
+      - get:
+          url: "/api/services"
+          capture:
+            - json: "$.services[0].id"
+              as: "serviceId"
+      # Check availability
+      - post:
+          url: "/api/appointments/check-availability"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          json:
+            serviceId: "{{ serviceId }}"
+            date: "2024-12-15T10:00:00Z"
+      # Create appointment
+      - post:
+          url: "/api/appointments"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          json:
+            vehicleId: "{{ vehicleId }}"
+            serviceId: "{{ serviceId }}"
+            scheduledDate: "2024-12-15T10:00:00Z"
+            notes: "Load test appointment"
+          expect:
+            - statusCode: 201
+
+  # View Appointments
+  - name: "View Appointments"
+    weight: 15
+    flow:
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "customer@test.com"
+            password: "Customer123!@#"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+      - get:
+          url: "/api/appointments"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+  # User Profile Management
+  - name: "User Profile"
+    weight: 10
+    flow:
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "customer@test.com"
+            password: "Customer123!@#"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+      - get:
+          url: "/api/users/profile"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+# After phase hooks for reporting
+after:
+  flow:
+    - log: "Load test completed. Check metrics for performance analysis."

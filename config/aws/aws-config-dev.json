@@ -1,0 +1,81 @@
+{
+  "environment": "dev",
+  "region": "us-east-1",
+  "project": "towncar",
+  "vpc": {
+    "cidr": "10.0.0.0/16",
+    "availability_zones": ["us-east-1a", "us-east-1b"],
+    "enable_dns_hostnames": true,
+    "enable_dns_support": true
+  },
+  "rds": {
+    "identifier": "towncar-dev-db",
+    "engine": "postgres",
+    "engine_version": "15.4",
+    "instance_class": "db.t3.micro",
+    "allocated_storage": 20,
+    "storage_type": "gp3",
+    "storage_encrypted": true,
+    "database_name": "towncar_dev",
+    "master_username": "towncar_admin",
+    "multi_az": false,
+    "backup_retention_period": 1,
+    "backup_window": "03:00-04:00",
+    "maintenance_window": "Mon:04:00-Mon:05:00",
+    "publicly_accessible": false,
+    "deletion_protection": false,
+    "skip_final_snapshot": true
+  },
+  "elasticache": {
+    "cluster_id": "towncar-dev-redis",
+    "engine": "redis",
+    "engine_version": "7.0",
+    "node_type": "cache.t3.micro",
+    "num_cache_nodes": 1,
+    "port": 6379,
+    "parameter_group_family": "redis7",
+    "snapshot_retention_limit": 1,
+    "snapshot_window": "03:00-05:00",
+    "maintenance_window": "sun:05:00-sun:07:00",
+    "at_rest_encryption_enabled": true,
+    "transit_encryption_enabled": false,
+    "automatic_failover_enabled": false
+  },
+  "s3": {
+    "bucket_name": "town-car-storage-dev",
+    "versioning": true,
+    "encryption": "AES256",
+    "lifecycle_rules": {
+      "transition_to_ia_days": 30,
+      "expire_temp_files_days": 7,
+      "expire_old_versions_days": 90
+    },
+    "cors_allowed_origins": ["*"],
+    "public_access_block": {
+      "block_public_acls": true,
+      "block_public_policy": true,
+      "ignore_public_acls": true,
+      "restrict_public_buckets": true
+    }
+  },
+  "cloudfront": {
+    "enabled": false,
+    "price_class": "PriceClass_100",
+    "default_ttl": 3600,
+    "max_ttl": 86400,
+    "min_ttl": 0
+  },
+  "monitoring": {
+    "enhanced_monitoring": false,
+    "log_retention_days": 7,
+    "enable_cloudwatch_alarms": true,
+    "alarm_email": "devops@towncar.com"
+  },
+  "tags": {
+    "Environment": "dev",
+    "Project": "TownCar",
+    "ManagedBy": "Terraform",
+    "CostCenter": "Development",
+    "Team": "Engineering"
+  }
+}

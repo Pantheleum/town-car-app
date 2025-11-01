@@ -1,0 +1,153 @@
+name: Backend Tests
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'town-car-backend/**'
+      - '.github/workflows/backend-tests.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'town-car-backend/**'
+
+jobs:
+  test:
+    name: Run Backend Tests
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: towncar_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+          cache-dependency-path: town-car-backend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./town-car-backend
+        run: npm ci
+
+      - name: Setup test database
+        working-directory: ./town-car-backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/towncar_test
+        run: |
+          npm run prisma:generate
+          npm run prisma:migrate
+
+      - name: Run linter
+        working-directory: ./town-car-backend
+        run: npm run lint
+
+      - name: Run unit tests
+        working-directory: ./town-car-backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/towncar_test
+          JWT_SECRET: test-secret-key
+          NODE_ENV: test
+        run: npm test -- tests/unit --coverage
+
+      - name: Run integration tests
+        working-directory: ./town-car-backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/towncar_test
+          JWT_SECRET: test-secret-key
+          NODE_ENV: test
+        run: npm test -- tests/integration --coverage
+
+      - name: Run API tests
+        working-directory: ./town-car-backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/towncar_test
+          JWT_SECRET: test-secret-key
+          NODE_ENV: test
+        run: npm test -- tests/api --coverage
+
+      - name: Generate coverage report
+        working-directory: ./town-car-backend
+        run: npm test -- --coverage --coverageReporters=lcov
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./town-car-backend/coverage/lcov.info
+          flags: backend
+          name: backend-coverage
+          fail_ci_if_error: false
+
+      - name: Archive test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: test-results-${{ matrix.node-version }}
+          path: |
+            town-car-backend/coverage/
+            town-car-backend/test-results/
+
+      - name: Archive coverage report
+        uses: actions/upload-artifact@v3
+        with:
+          name: coverage-report-${{ matrix.node-version }}
+          path: town-car-backend/coverage/lcov-report/
+
+  load-test:
+    name: Load Testing
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18.x'
+
+      - name: Install Artillery
+        run: npm install -g artillery@latest
+
+      - name: Start backend server
+        working-directory: ./town-car-backend
+        run: |
+          npm ci
+          npm start &
+          sleep 10
+
+      - name: Run load tests
+        working-directory: ./town-car-backend/tests/load
+        run: artillery run artillery-config.yml --output report.json
+
+      - name: Generate HTML report
+        working-directory: ./town-car-backend/tests/load
+        run: artillery report report.json
+
+      - name: Upload load test results
+        uses: actions/upload-artifact@v3
+        with:
+          name: load-test-results
+          path: town-car-backend/tests/load/report.*

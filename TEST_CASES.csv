@@ -1,0 +1,276 @@
+Test ID,Module,Feature,Test Case,Priority,Steps,Expected Result,Actual Result,Status,Assigned To,Notes
+AUTH-001,Authentication,Registration,Register with valid data,Critical,"1. Navigate to registration screen
+2. Enter email: test@example.com
+3. Enter phone: +15551234567
+4. Enter password: Test@123456
+5. Enter first name: John
+6. Enter last name: Doe
+7. Submit form",User registered successfully. JWT tokens generated. Redirected to home screen.,,Pending,QA Team,
+AUTH-002,Authentication,Registration,Register with duplicate email,High,"1. Create user with test@example.com
+2. Attempt to register again with same email
+3. Submit form",Error message: 'Email already exists'. HTTP 400 status code.,,Pending,QA Team,
+AUTH-003,Authentication,Registration,Register with weak password,High,"1. Enter email: newuser@example.com
+2. Enter password: 123
+3. Submit form",Validation error: 'Password must be at least 8 characters',,Pending,QA Team,
+AUTH-004,Authentication,Login,Login with valid credentials,Critical,"1. Navigate to login screen
+2. Enter registered email
+3. Enter correct password
+4. Tap login button",Authentication successful. JWT tokens generated. Redirected to home screen.,,Pending,QA Team,
+AUTH-005,Authentication,Login,Login with invalid credentials,High,"1. Enter valid email
+2. Enter incorrect password
+3. Submit login",Error: 'Invalid credentials'. HTTP 401 status. User remains on login screen.,,Pending,QA Team,
+AUTH-006,Authentication,Token Management,Token refresh,Critical,"1. Login successfully
+2. Wait for access token expiry
+3. Make authenticated API request",New access token obtained automatically. Request completes successfully.,,Pending,QA Team,
+AUTH-007,Authentication,Logout,User logout,High,"1. Login as user
+2. Navigate to profile
+3. Tap logout
+4. Confirm logout",User logged out. Tokens cleared. Redirected to login screen.,,Pending,QA Team,
+AUTH-008,Authentication,Password Reset,Password reset flow,High,"1. Tap 'Forgot Password'
+2. Enter registered email
+3. Receive reset code
+4. Enter code
+5. Set new password",Reset code sent. Code verified. Password updated. Can login with new password.,,Pending,QA Team,
+AUTH-009,Authentication,Validation,Invalid email format,Medium,"1. Enter email: invalid-email
+2. Attempt registration",Validation error: 'Invalid email format',,Pending,QA Team,
+AUTH-010,Authentication,Validation,Missing required fields,Medium,"1. Leave fields empty
+2. Submit registration",Validation errors for all required fields,,Pending,QA Team,
+VEH-001,Vehicle,Add Vehicle,Add vehicle with valid data,Critical,"1. Login as customer
+2. Navigate to My Vehicles
+3. Tap Add Vehicle
+4. Select Make: Toyota
+5. Select Model: Camry
+6. Enter License: ABC123
+7. Enter VIN: 1HGBH41JXMN109186
+8. Enter Year: 2020
+9. Enter Color: Blue
+10. Enter Mileage: 15000
+11. Submit",Vehicle created successfully. Appears in vehicle list. Success notification shown.,,Pending,QA Team,
+VEH-002,Vehicle,Add Vehicle,Add vehicle with duplicate license plate,High,"1. Create vehicle with ABC123
+2. Attempt to add another with same plate
+3. Submit",Validation error: 'License plate already exists',,Pending,QA Team,
+VEH-003,Vehicle,Update Vehicle,Update vehicle mileage,Medium,"1. Open vehicle details
+2. Tap edit
+3. Update mileage: 16000
+4. Save",Mileage updated in database. History logged. Success message shown.,,Pending,QA Team,
+VEH-004,Vehicle,Delete Vehicle,Delete vehicle,Medium,"1. Select vehicle
+2. Tap delete
+3. Confirm deletion",Vehicle soft deleted. No longer in user's list. History preserved.,,Pending,QA Team,
+VEH-005,Vehicle,History,View vehicle service history,High,"1. Select vehicle
+2. Tap Service History
+3. View appointments",All past appointments displayed sorted by date with details.,,Pending,QA Team,
+VEH-006,Vehicle,Validation,Invalid VIN format,Medium,"1. Enter invalid VIN
+2. Attempt to save",Validation error: 'Invalid VIN format',,Pending,QA Team,
+VEH-007,Vehicle,Validation,Year out of range,Low,"1. Enter year: 1800
+2. Save vehicle",Validation error: 'Year must be between 1900 and current year',,Pending,QA Team,
+VEH-008,Vehicle,Validation,Negative mileage,Low,"1. Enter mileage: -1000
+2. Save vehicle",Validation error: 'Mileage must be positive',,Pending,QA Team,
+SERV-001,Service,Browse,Browse all services,Critical,"1. Open app
+2. View services list",All active services displayed with name price duration and images.,,Pending,QA Team,
+SERV-002,Service,Details,View service details,High,"1. Tap on service
+2. View details",Detailed description price duration and 'Book Now' button displayed.,,Pending,QA Team,
+SERV-003,Service,Search,Search services,Medium,"1. Enter search: 'oil'
+2. View results",Filtered services matching 'oil' shown with highlighted text.,,Pending,QA Team,
+SERV-004,Service,Admin,Create service,High,"1. Login as admin
+2. Navigate to services
+3. Tap Add Service
+4. Enter details
+5. Submit",Service created. Appears in list. Available for booking.,,Pending,QA Team,
+SERV-005,Service,Admin,Update service,High,"1. Edit service
+2. Update price: $149.99
+3. Save",Price updated. Changes effective immediately.,,Pending,QA Team,
+SERV-006,Service,Admin,Deactivate service,Medium,"1. Select service
+2. Toggle active status
+3. Save",Service deactivated. Not available for new bookings.,,Pending,QA Team,
+APPT-001,Appointment,Booking,Create appointment - complete flow,Critical,"1. Login as customer
+2. Select service: Oil Change
+3. Select vehicle
+4. Choose date: Tomorrow
+5. Select time: 10:00 AM
+6. Add notes
+7. Confirm booking",Appointment created with PENDING status. Appointment number generated. Confirmation sent.,,Pending,QA Team,
+APPT-002,Appointment,Availability,Check available time slots,Critical,"1. Select service
+2. Choose date: Tomorrow
+3. View slots",Only available slots shown. Respects business hours. Unavailable slots greyed out.,,Pending,QA Team,
+APPT-003,Appointment,Validation,Book outside business hours,High,"1. Attempt to book at 11 PM
+2. Submit",Validation error: 'Business is closed at this time',,Pending,QA Team,
+APPT-004,Appointment,Validation,Book past date,High,"1. Select yesterday
+2. Attempt to book",Error: 'Cannot book appointments in the past',,Pending,QA Team,
+APPT-005,Appointment,Management,Cancel appointment,Critical,"1. Open pending appointment
+2. Tap Cancel
+3. Enter reason
+4. Confirm",Status changed to CANCELLED. Time slot available. Notification sent.,,Pending,QA Team,
+APPT-006,Appointment,Management,Reschedule appointment,Critical,"1. Open appointment
+2. Tap Reschedule
+3. Select new date/time
+4. Confirm",Date/time updated. Old slot available. New slot booked. Notification sent.,,Pending,QA Team,
+APPT-007,Appointment,Status,Update status (Admin),Critical,"1. Login as admin
+2. Open appointment
+3. Change status to CONFIRMED
+4. Save",Status updated. Customer notified. Appears in confirmed list.,,Pending,QA Team,
+APPT-008,Appointment,Completion,Complete appointment (Staff),Critical,"1. Login as staff
+2. Open IN_PROGRESS appointment
+3. Add mechanic notes
+4. Enter final mileage
+5. Mark COMPLETED
+6. Submit",Status COMPLETED. Customer notified. Invoice generated. Mileage updated.,,Pending,QA Team,
+APPT-009,Appointment,Notes,Add mechanic notes,High,"1. Open as staff
+2. Add notes
+3. Save",Notes saved. Visible to admin and customer.,,Pending,QA Team,
+APPT-010,Appointment,Assignment,Assign staff to appointment,High,"1. Login as admin
+2. Open appointment
+3. Select staff member
+4. Assign",Staff assigned and notified. Appears in staff schedule.,,Pending,QA Team,
+APPT-011,Appointment,Multiple Services,Book multiple services,Medium,"1. Select multiple services
+2. Complete booking",All services added to appointment. Total time and cost calculated.,,Pending,QA Team,
+APPT-012,Appointment,Search,Search appointments by customer,Medium,"1. Login as admin
+2. Search customer name
+3. View results",Appointments for matching customers displayed.,,Pending,QA Team,
+APPT-013,Appointment,Filter,Filter by status,Medium,"1. Select status filter: Pending
+2. View results",Only pending appointments shown.,,Pending,QA Team,
+APPT-014,Appointment,Filter,Filter by date range,Medium,"1. Select date range
+2. Apply filter",Appointments within range displayed.,,Pending,QA Team,
+APPT-015,Appointment,Reminders,Appointment reminder 24h before,High,"1. Create appointment for tomorrow
+2. Wait 24 hours before",Reminder notification sent via push email and SMS.,,Pending,QA Team,
+PAY-001,Payment,Intent,Create payment intent,Critical,"1. Complete booking
+2. Navigate to payment
+3. View amount
+4. Tap Pay Now",Stripe payment intent created. Client secret generated. Amount correct.,,Pending,QA Team,
+PAY-002,Payment,Processing,Process card payment - success,Critical,"1. Enter test card: 4242 4242 4242 4242
+2. Enter expiry: 12/25
+3. Enter CVC: 123
+4. Submit",Payment successful. Status COMPLETED. Receipt sent. Appointment updated.,,Pending,QA Team,
+PAY-003,Payment,Processing,Process card payment - declined,High,"1. Enter declined card: 4000 0000 0000 0002
+2. Submit",Payment fails. Error: 'Card declined'. Status FAILED. Can retry.,,Pending,QA Team,
+PAY-004,Payment,Processing,Insufficient funds,High,"1. Enter insufficient funds card
+2. Submit",Payment fails. Appropriate error shown. Can select different method.,,Pending,QA Team,
+PAY-005,Payment,History,View payment history,Medium,"1. Navigate to Payment History
+2. View list",All user payments displayed with date amount status sorted by date.,,Pending,QA Team,
+PAY-006,Payment,Receipt,Download receipt,Medium,"1. Open completed payment
+2. Tap Download Receipt",PDF receipt generated with all details and branding.,,Pending,QA Team,
+PAY-007,Payment,Refund,Process full refund (Admin),High,"1. Login as admin
+2. Find payment
+3. Tap Refund
+4. Enter amount and reason
+5. Submit",Refund processed. Customer notified. Payment status updated.,,Pending,QA Team,
+PAY-008,Payment,Refund,Process partial refund (Admin),Medium,"1. Original: $100
+2. Refund: $30
+3. Process",Partial refund successful. Both amounts reflected in record.,,Pending,QA Team,
+PAY-009,Payment,Validation,Payment timeout,Medium,"1. Initiate payment
+2. Wait for timeout",Timeout error shown. Can retry payment.,,Pending,QA Team,
+PAY-010,Payment,Retry,Payment retry after failure,Medium,"1. Failed payment
+2. Tap Retry
+3. Process again",Payment processed with new attempt.,,Pending,QA Team,
+NOTIF-001,Notification,Appointment,Appointment confirmation,Critical,"1. Book appointment
+2. Check notifications",Push email and SMS notifications sent with details.,,Pending,QA Team,
+NOTIF-002,Notification,Reminder,Appointment reminder,High,"1. Wait until 24h before
+2. Check notifications",Reminder sent with time and action buttons.,,Pending,QA Team,
+NOTIF-003,Notification,Status,Status change notification,High,"1. Admin changes status
+2. Customer checks notifications",Real-time notification. Status reflected immediately.,,Pending,QA Team,
+NOTIF-004,Notification,Payment,Payment receipt notification,Medium,"1. Complete payment
+2. Check notifications",Payment confirmation with receipt link sent.,,Pending,QA Team,
+NOTIF-005,Notification,Management,Mark as read,Low,"1. Open notification
+2. Check status",Notification marked as read. Badge updated.,,Pending,QA Team,
+NOTIF-006,Notification,Management,Clear all notifications,Low,"1. Tap Clear All
+2. Confirm",All notifications cleared from list.,,Pending,QA Team,
+NOTIF-007,Notification,Settings,Notification preferences,Medium,"1. Open settings
+2. Toggle notification types
+3. Save",Preferences saved. Notifications filtered accordingly.,,Pending,QA Team,
+NOTIF-008,Notification,Admin,Broadcast notification,Medium,"1. Login as admin
+2. Create broadcast
+3. Send",All targeted users receive notification.,,Pending,QA Team,
+USER-001,User,Profile,View user profile,High,"1. Login
+2. Navigate to profile",Profile information displayed correctly.,,Pending,QA Team,
+USER-002,User,Profile,Update profile information,High,"1. Open profile
+2. Tap edit
+3. Update name and phone
+4. Save",Profile updated. Changes reflected immediately.,,Pending,QA Team,
+USER-003,User,Profile,Upload profile photo,Medium,"1. Tap profile photo
+2. Select Upload
+3. Choose image
+4. Crop and save",Photo uploaded to S3. Displayed in profile.,,Pending,QA Team,
+USER-004,User,Security,Change password,High,"1. Navigate to security
+2. Tap Change Password
+3. Enter current password
+4. Enter new password
+5. Confirm and submit",Password verified and updated. Can login with new password.,,Pending,QA Team,
+USER-005,User,Account,Deactivate account,Medium,"1. Navigate to settings
+2. Tap Deactivate
+3. Confirm",Account marked inactive. Cannot login. Data preserved.,,Pending,QA Team,
+USER-006,User,Verification,Email verification,High,"1. Register new user
+2. Receive verification email
+3. Click link",Email verified. Account fully activated.,,Pending,QA Team,
+USER-007,User,Verification,Phone verification,High,"1. Enter phone number
+2. Receive SMS code
+3. Enter code",Phone verified and confirmed.,,Pending,QA Team,
+USER-008,User,Admin,View all users,High,"1. Login as admin
+2. Navigate to users",All users displayed with search and filter options.,,Pending,QA Team,
+USER-009,User,Admin,Search users,Medium,"1. Enter search term
+2. View results",Matching users displayed.,,Pending,QA Team,
+USER-010,User,Admin,Update user role,High,"1. Select user
+2. Change role to STAFF
+3. Save",User role updated. Permissions changed.,,Pending,QA Team,
+DASH-001,Dashboard,Overview,View dashboard,High,"1. Login as admin
+2. View dashboard",Key metrics displayed: appointments revenue customers charts.,,Pending,QA Team,
+DASH-002,Dashboard,Analytics,Appointment analytics,Medium,"1. Navigate to analytics
+2. View trends",Appointment count over time status breakdown completion rate shown.,,Pending,QA Team,
+DASH-003,Dashboard,Analytics,Revenue analytics,High,"1. Open revenue reports
+2. Select date range",Total revenue trends by service and average transaction shown.,,Pending,QA Team,
+DASH-004,Dashboard,Reports,Generate PDF report,Medium,"1. Select report type
+2. Choose date range
+3. Generate",PDF report generated with all metrics.,,Pending,QA Team,
+DASH-005,Dashboard,Export,Export data to CSV,Medium,"1. Select data to export
+2. Click Export CSV",CSV file downloaded with selected data.,,Pending,QA Team,
+PERF-001,Performance,API,API response time,Critical,"1. Load test with 100 users
+2. Measure response times",95th percentile < 200ms for all endpoints.,,Pending,QA Team,
+PERF-002,Performance,Database,Query performance,High,"1. Analyze slow queries
+2. Check indexes",Complex queries < 100ms. Indexes optimized.,,Pending,QA Team,
+PERF-003,Performance,Mobile,App launch time,High,"1. Cold start app
+2. Measure time",Launch time < 3 seconds on all tested devices.,,Pending,QA Team,
+PERF-004,Performance,Images,Image loading,Medium,"1. Scroll large image list
+2. Monitor performance",Progressive loading works. No lag or jank.,,Pending,QA Team,
+PERF-005,Performance,Scalability,Concurrent users,Critical,"1. Gradually increase load
+2. Monitor system",System supports 1000 concurrent users without degradation.,,Pending,QA Team,
+SEC-001,Security,Injection,SQL injection prevention,Critical,"1. Attempt SQL injection in inputs
+2. Monitor database",All inputs sanitized. No database compromise.,,Pending,QA Team,
+SEC-002,Security,XSS,XSS prevention,Critical,"1. Input script tags
+2. View output",Script tags escaped. No execution.,,Pending,QA Team,
+SEC-003,Security,Authentication,JWT token validation,Critical,"1. Test token expiration
+2. Test invalid tokens
+3. Test refresh flow",All token validations working correctly.,,Pending,QA Team,
+SEC-004,Security,Authorization,Role-based access control,Critical,"1. Test customer accessing admin routes
+2. Test staff accessing customer data",All unauthorized access blocked with 403.,,Pending,QA Team,
+SEC-005,Security,Rate Limiting,Rate limiting enforcement,High,"1. Make excessive requests
+2. Monitor response",Rate limits enforced. 429 status returned.,,Pending,QA Team,
+SEC-006,Security,Encryption,Data encryption,High,"1. Check HTTPS enforcement
+2. Check data at rest
+3. Verify PII handling",All data properly encrypted and handled.,,Pending,QA Team,
+SEC-007,Security,Passwords,Password hashing,Critical,"1. Check database
+2. Verify bcrypt usage",All passwords hashed with bcrypt. Not stored in plain text.,,Pending,QA Team,
+USA-001,Usability,Navigation,Navigation flow,High,"1. Observe users
+2. Complete booking",Users complete tasks without confusion.,,Pending,QA Team,
+USA-002,Usability,Errors,Error message clarity,Medium,"1. Trigger various errors
+2. Evaluate messages",All error messages clear and actionable.,,Pending,QA Team,
+USA-003,Usability,Feedback,Loading states,Medium,"1. Test all async actions
+2. Check feedback",All actions show loading indicators.,,Pending,QA Team,
+USA-004,Usability,Empty States,Empty state handling,Low,"1. Test with no data
+2. Check guidance",Helpful guidance shown for empty states.,,Pending,QA Team,
+USA-005,Usability,Accessibility,WCAG compliance,High,"1. Test screen reader
+2. Check color contrast
+3. Test keyboard nav",WCAG 2.1 Level AA compliance achieved.,,Pending,QA Team,
+COMP-001,Compatibility,Mobile,iOS compatibility,High,"1. Test on iOS 13+
+2. Various screen sizes",App works correctly on all tested iOS versions.,,Pending,QA Team,
+COMP-002,Compatibility,Mobile,Android compatibility,High,"1. Test on Android 8.0+
+2. Various screen sizes",App works correctly on all tested Android versions.,,Pending,QA Team,
+COMP-003,Compatibility,Network,Network conditions,Medium,"1. Test on WiFi 4G 3G
+2. Test poor connectivity",App handles all network conditions gracefully.,,Pending,QA Team,
+COMP-004,Compatibility,Network,Offline mode,Medium,"1. Disable network
+2. Use app
+3. Re-enable network",Appropriate offline messaging. Data syncs when back online.,,Pending,QA Team,
+REL-001,Reliability,Recovery,Error recovery,High,"1. Force app crash
+2. Reopen app",App recovers gracefully. Appropriate error handling.,,Pending,QA Team,
+REL-002,Reliability,Data,Data persistence,High,"1. Enter data
+2. Kill app
+3. Reopen",Data persists or clear indication of loss.,,Pending,QA Team,
+REL-003,Reliability,Backup,Backup and restore,Critical,"1. Backup database
+2. Restore from backup",Zero data loss. Full restoration successful.,,Pending,QA Team,

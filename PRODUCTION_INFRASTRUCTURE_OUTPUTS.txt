@@ -1,0 +1,329 @@
+# Town Car - Production Infrastructure Outputs
+# Generated: [TO BE FILLED DURING DEPLOYMENT]
+# Terraform Version: [TO BE FILLED]
+# AWS Region: us-east-1
+
+================================================================================
+VPC AND NETWORKING
+================================================================================
+
+vpc_id = "vpc-xxxxxxxxxxxxx"
+vpc_cidr = "10.0.0.0/16"
+
+public_subnet_ids = [
+  "subnet-xxxxxxxxxxxxx",  # us-east-1a
+  "subnet-yyyyyyyyyyyyyyy",  # us-east-1b
+  "subnet-zzzzzzzzzzzzzzz"   # us-east-1c
+]
+
+private_subnet_ids = [
+  "subnet-aaaaaaaaaaaaaaa",  # us-east-1a
+  "subnet-bbbbbbbbbbbbbbb",  # us-east-1b
+  "subnet-ccccccccccccccc"   # us-east-1c
+]
+
+internet_gateway_id = "igw-xxxxxxxxxxxxx"
+
+nat_gateway_ids = [
+  "nat-xxxxxxxxxxxxx",  # us-east-1a
+  "nat-yyyyyyyyyyyyy",  # us-east-1b
+  "nat-zzzzzzzzzzzzz"   # us-east-1c
+]
+
+================================================================================
+DATABASE (RDS POSTGRESQL)
+================================================================================
+
+rds_instance_id = "towncar-prod-db"
+rds_endpoint = "towncar-prod-db.xxxxxxxxxxxxx.us-east-1.rds.amazonaws.com:5432"
+rds_address = "towncar-prod-db.xxxxxxxxxxxxx.us-east-1.rds.amazonaws.com"
+rds_port = 5432
+rds_database_name = "towncar_prod"
+rds_username = "towncar_user"
+rds_arn = "arn:aws:rds:us-east-1:123456789012:db:towncar-prod-db"
+
+# For .env.production:
+DATABASE_URL = "postgresql://towncar_user:[PASSWORD]@towncar-prod-db.xxxxxxxxxxxxx.us-east-1.rds.amazonaws.com:5432/towncar_prod"
+
+# Note: Password stored in AWS Secrets Manager: /towncar/prod/database/password
+
+================================================================================
+CACHE (ELASTICACHE REDIS)
+================================================================================
+
+elasticache_cluster_id = "towncar-prod-cache"
+redis_endpoint = "towncar-prod-cache.xxxxxxxxxxxxx.cache.amazonaws.com:6379"
+redis_address = "towncar-prod-cache.xxxxxxxxxxxxx.cache.amazonaws.com"
+redis_port = 6379
+redis_arn = "arn:aws:elasticache:us-east-1:123456789012:cluster:towncar-prod-cache"
+
+# For .env.production:
+REDIS_URL = "redis://towncar-prod-cache.xxxxxxxxxxxxx.cache.amazonaws.com:6379"
+
+================================================================================
+STORAGE (S3 BUCKETS)
+================================================================================
+
+s3_uploads_bucket = "towncar-prod-uploads"
+s3_uploads_bucket_arn = "arn:aws:s3:::towncar-prod-uploads"
+s3_uploads_bucket_domain = "towncar-prod-uploads.s3.amazonaws.com"
+
+s3_backups_bucket = "towncar-prod-backups"
+s3_backups_bucket_arn = "arn:aws:s3:::towncar-prod-backups"
+
+s3_logs_bucket = "towncar-prod-logs"
+s3_logs_bucket_arn = "arn:aws:s3:::towncar-prod-logs"
+
+s3_terraform_state_bucket = "town-car-terraform-state"
+
+# For .env.production:
+AWS_S3_BUCKET = "towncar-prod-uploads"
+AWS_S3_REGION = "us-east-1"
+
+================================================================================
+CDN (CLOUDFRONT)
+================================================================================
+
+cloudfront_distribution_id = "EXXXXXXXXXXXXX"
+cloudfront_domain_name = "dxxxxxxxxxxxxx.cloudfront.net"
+cloudfront_arn = "arn:aws:cloudfront::123456789012:distribution/EXXXXXXXXXXXXX"
+cloudfront_status = "Deployed"
+
+# For .env.production:
+AWS_CLOUDFRONT_URL = "https://dxxxxxxxxxxxxx.cloudfront.net"
+
+# For DNS (after custom domain):
+# cdn.towncar.com CNAME dxxxxxxxxxxxxx.cloudfront.net
+
+================================================================================
+LOAD BALANCER (ALB)
+================================================================================
+
+alb_name = "towncar-prod-alb"
+alb_arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/towncar-prod-alb/xxxxxxxxxxxxx"
+alb_dns_name = "towncar-prod-alb-xxxxxxxxxxxxx.us-east-1.elb.amazonaws.com"
+alb_zone_id = "Z35SXDOTRQ7X7K"
+alb_security_group_id = "sg-xxxxxxxxxxxxx"
+
+target_group_arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/towncar-prod-tg/xxxxxxxxxxxxx"
+
+http_listener_arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:listener/app/towncar-prod-alb/xxxxxxxxxxxxx/xxxxxxxxxxxxx"
+https_listener_arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:listener/app/towncar-prod-alb/xxxxxxxxxxxxx/xxxxxxxxxxxxx"
+
+# For DNS:
+# api.towncar.com A [ALB_DNS_NAME] or use Route 53 alias
+
+================================================================================
+SECURITY GROUPS
+================================================================================
+
+alb_security_group_id = "sg-xxxxxxxxxxxxx"
+alb_security_group_name = "towncar-prod-alb-sg"
+
+app_security_group_id = "sg-yyyyyyyyyyyyyyy"
+app_security_group_name = "towncar-prod-app-sg"
+
+rds_security_group_id = "sg-zzzzzzzzzzzzzzz"
+rds_security_group_name = "towncar-prod-rds-sg"
+
+redis_security_group_id = "sg-aaaaaaaaaaaaaaa"
+redis_security_group_name = "towncar-prod-redis-sg"
+
+vpc_endpoints_security_group_id = "sg-bbbbbbbbbbbbbbb"
+vpc_endpoints_security_group_name = "towncar-prod-vpc-endpoints-sg"
+
+================================================================================
+IAM ROLES AND POLICIES
+================================================================================
+
+ec2_instance_role_name = "towncar-prod-ec2-role"
+ec2_instance_role_arn = "arn:aws:iam::123456789012:role/towncar-prod-ec2-role"
+ec2_instance_profile_name = "towncar-prod-ec2-profile"
+ec2_instance_profile_arn = "arn:aws:iam::123456789012:instance-profile/towncar-prod-ec2-profile"
+
+lambda_execution_role_name = "towncar-prod-lambda-role"
+lambda_execution_role_arn = "arn:aws:iam::123456789012:role/towncar-prod-lambda-role"
+
+ecs_task_role_name = "towncar-prod-ecs-role"
+ecs_task_role_arn = "arn:aws:iam::123456789012:role/towncar-prod-ecs-role"
+
+s3_access_policy_arn = "arn:aws:iam::123456789012:policy/towncar-prod-s3-access"
+secrets_manager_policy_arn = "arn:aws:iam::123456789012:policy/towncar-prod-secrets-access"
+
+================================================================================
+CLOUDWATCH MONITORING
+================================================================================
+
+log_group_application = "/aws/towncar/prod/application"
+log_group_database = "/aws/towncar/prod/database"
+log_group_cache = "/aws/towncar/prod/cache"
+log_group_nginx = "/aws/towncar/prod/nginx"
+log_group_system = "/aws/towncar/prod/system"
+
+sns_alerts_topic_arn = "arn:aws:sns:us-east-1:123456789012:towncar-prod-alerts"
+sns_critical_alerts_topic_arn = "arn:aws:sns:us-east-1:123456789012:towncar-prod-critical-alerts"
+
+cloudwatch_dashboard_name = "TownCar-Production"
+
+alarms_created = [
+  "towncar-prod-rds-cpu-high",
+  "towncar-prod-rds-storage-low",
+  "towncar-prod-rds-connections-high",
+  "towncar-prod-redis-cpu-high",
+  "towncar-prod-redis-memory-high",
+  "towncar-prod-alb-response-time-high",
+  "towncar-prod-alb-unhealthy-targets",
+  "towncar-prod-alb-5xx-errors",
+  "towncar-prod-cloudfront-5xx-errors",
+  "towncar-prod-lambda-errors"
+]
+
+================================================================================
+ROUTE 53 (IF CONFIGURED)
+================================================================================
+
+hosted_zone_id = "Z xxxxxxxxxxxxx"
+hosted_zone_name = "towncar.com"
+
+# DNS Records to be created:
+# api.towncar.com -> ALB
+# cdn.towncar.com -> CloudFront
+# towncar.com -> Web Server (if applicable)
+
+================================================================================
+EC2 INSTANCES (IF USING EC2 FOR API)
+================================================================================
+
+# Note: May be deployed separately from Terraform
+
+ec2_instance_1_id = "i-xxxxxxxxxxxxx"
+ec2_instance_1_private_ip = "10.0.1.XX"
+ec2_instance_1_public_ip = "XX.XXX.XXX.XXX"  # If in public subnet
+
+ec2_instance_2_id = "i-yyyyyyyyyyyyyyy"
+ec2_instance_2_private_ip = "10.0.2.YY"
+ec2_instance_2_public_ip = "YY.YYY.YYY.YYY"  # If in public subnet
+
+# For SSH access:
+# ssh -i towncar-prod-key.pem ubuntu@XX.XXX.XXX.XXX
+
+================================================================================
+TERRAFORM STATE
+================================================================================
+
+terraform_state_bucket = "town-car-terraform-state"
+terraform_state_key = "prod/terraform.tfstate"
+terraform_lock_table = "town-car-terraform-locks"
+
+================================================================================
+DEPLOYMENT INFORMATION
+================================================================================
+
+deployment_timestamp = "[TO BE FILLED]"
+deployed_by = "[TO BE FILLED]"
+terraform_version = "[TO BE FILLED]"
+aws_region = "us-east-1"
+environment = "production"
+
+total_resources_created = [X]
+
+================================================================================
+COST ESTIMATE
+================================================================================
+
+estimated_monthly_cost = "$587"
+
+cost_breakdown = {
+  rds = "$140"
+  elasticache = "$75"
+  ec2 = "$120"
+  alb = "$25"
+  nat_gateways = "$100"
+  s3 = "$15"
+  cloudfront = "$85"
+  route53 = "$5"
+  cloudwatch = "$30"
+  data_transfer = "$20"
+  backups = "$15"
+  secrets_manager = "$4"
+}
+
+================================================================================
+IMPORTANT NOTES
+================================================================================
+
+1. Database Password: Retrieve from AWS Secrets Manager
+   Command: aws secretsmanager get-secret-value --secret-id /towncar/prod/database/password
+
+2. SSL Certificates: Configure in AWS Certificate Manager
+   Domain: *.towncar.com
+   Validation: DNS
+
+3. DNS Configuration: Update domain registrar with Route 53 nameservers or add records
+
+4. Backend .env.production: Update with values from this file
+
+5. Security: Ensure all security groups are properly configured
+
+6. Backups: Verify automated backups are enabled
+
+7. Monitoring: Confirm CloudWatch alarms are active
+
+8. Access: Limit SSH/RDP access to specific IP ranges
+
+================================================================================
+NEXT STEPS
+================================================================================
+
+1. [ ] Configure SSL certificates in ACM
+2. [ ] Update DNS records
+3. [ ] Wait for DNS propagation (24-48 hours)
+4. [ ] Deploy backend application
+5. [ ] Run database migrations
+6. [ ] Configure monitoring alerts
+7. [ ] Test all endpoints
+8. [ ] Perform load testing
+9. [ ] Go live!
+
+================================================================================
+VERIFICATION COMMANDS
+================================================================================
+
+# Check VPC
+aws ec2 describe-vpcs --vpc-ids [VPC_ID]
+
+# Check RDS
+aws rds describe-db-instances --db-instance-identifier towncar-prod-db
+
+# Check ElastiCache
+aws elasticache describe-cache-clusters --cache-cluster-id towncar-prod-cache
+
+# Check S3
+aws s3 ls | grep towncar
+
+# Check CloudFront
+aws cloudfront get-distribution --id [DISTRIBUTION_ID]
+
+# Check ALB
+aws elbv2 describe-load-balancers --names towncar-prod-alb
+
+# Check Security Groups
+aws ec2 describe-security-groups --filters "Name=tag:Project,Values=TownCar"
+
+# Check CloudWatch Alarms
+aws cloudwatch describe-alarms --alarm-name-prefix towncar-prod
+
+================================================================================
+SUPPORT CONTACTS
+================================================================================
+
+AWS Support: [SUPPORT_PLAN] - [PHONE]
+DevOps Team: devops@towncar.com
+On-Call Engineer: [PHONE]
+
+================================================================================
+
+This file contains sensitive information. Keep it secure and do not commit to version control.
+
+Last Updated: [TO BE FILLED]
+Generated By: Terraform

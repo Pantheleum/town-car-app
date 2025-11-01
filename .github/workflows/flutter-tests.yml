@@ -1,0 +1,163 @@
+name: Flutter Tests
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'town-car-customer-app/**'
+      - 'town-car-admin-app/**'
+      - '.github/workflows/flutter-tests.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'town-car-customer-app/**'
+      - 'town-car-admin-app/**'
+
+jobs:
+  test-customer-app:
+    name: Test Customer App
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.16.0'
+          channel: 'stable'
+
+      - name: Flutter doctor
+        run: flutter doctor -v
+
+      - name: Get dependencies
+        working-directory: ./town-car-customer-app
+        run: flutter pub get
+
+      - name: Analyze code
+        working-directory: ./town-car-customer-app
+        run: flutter analyze
+
+      - name: Check formatting
+        working-directory: ./town-car-customer-app
+        run: flutter format --set-exit-if-changed .
+
+      - name: Run unit tests
+        working-directory: ./town-car-customer-app
+        run: flutter test test/unit
+
+      - name: Run BLoC tests
+        working-directory: ./town-car-customer-app
+        run: flutter test test/blocs
+
+      - name: Run widget tests
+        working-directory: ./town-car-customer-app
+        run: flutter test test/widgets
+
+      - name: Run all tests with coverage
+        working-directory: ./town-car-customer-app
+        run: flutter test --coverage
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./town-car-customer-app/coverage/lcov.info
+          flags: customer-app
+          name: customer-app-coverage
+          fail_ci_if_error: false
+
+      - name: Archive test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: customer-app-test-results
+          path: town-car-customer-app/coverage/
+
+  test-admin-app:
+    name: Test Admin App
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.16.0'
+          channel: 'stable'
+
+      - name: Get dependencies
+        working-directory: ./town-car-admin-app
+        run: flutter pub get
+
+      - name: Analyze code
+        working-directory: ./town-car-admin-app
+        run: flutter analyze
+
+      - name: Check formatting
+        working-directory: ./town-car-admin-app
+        run: flutter format --set-exit-if-changed .
+
+      - name: Run unit tests
+        working-directory: ./town-car-admin-app
+        run: flutter test test/unit
+
+      - name: Run BLoC tests
+        working-directory: ./town-car-admin-app
+        run: flutter test test/blocs
+
+      - name: Run widget tests
+        working-directory: ./town-car-admin-app
+        run: flutter test test/widgets
+
+      - name: Run all tests with coverage
+        working-directory: ./town-car-admin-app
+        run: flutter test --coverage
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./town-car-admin-app/coverage/lcov.info
+          flags: admin-app
+          name: admin-app-coverage
+          fail_ci_if_error: false
+
+      - name: Archive test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: admin-app-test-results
+          path: town-car-admin-app/coverage/
+
+  integration-test-customer-app:
+    name: Integration Test Customer App
+    runs-on: macos-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test-customer-app
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.16.0'
+          channel: 'stable'
+
+      - name: Get dependencies
+        working-directory: ./town-car-customer-app
+        run: flutter pub get
+
+      - name: Run integration tests
+        working-directory: ./town-car-customer-app
+        run: flutter test integration_test
+
+      - name: Archive screenshots
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: integration-test-screenshots
+          path: town-car-customer-app/integration_test/screenshots/

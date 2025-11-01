@@ -1,0 +1,311 @@
+{
+  "dashboardName": "TownCar-Production",
+  "dashboardBody": {
+    "widgets": [
+      {
+        "type": "metric",
+        "properties": {
+          "title": "API Response Time",
+          "metrics": [
+            ["AWS/ApplicationELB", "TargetResponseTime", {"stat": "Average"}],
+            ["...", {"stat": "p99"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Seconds"
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "API Error Rate",
+          "metrics": [
+            ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", {"stat": "Sum"}],
+            [".", "HTTPCode_Target_4XX_Count", {"stat": "Sum"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Count"
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "Database Connections",
+          "metrics": [
+            ["AWS/RDS", "DatabaseConnections", {"stat": "Average"}],
+            ["...", {"stat": "Maximum"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Count"
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "Database CPU Utilization",
+          "metrics": [
+            ["AWS/RDS", "CPUUtilization", {"stat": "Average"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Percent",
+              "min": 0,
+              "max": 100
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "Redis Cache Hit Rate",
+          "metrics": [
+            ["AWS/ElastiCache", "CacheHitRate", {"stat": "Average"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Percent",
+              "min": 0,
+              "max": 100
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "API Request Count",
+          "metrics": [
+            ["AWS/ApplicationELB", "RequestCount", {"stat": "Sum"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Count"
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "EC2 CPU Utilization",
+          "metrics": [
+            ["AWS/EC2", "CPUUtilization", {"stat": "Average"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Percent",
+              "min": 0,
+              "max": 100
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "EC2 Memory Utilization",
+          "metrics": [
+            ["CWAgent", "mem_used_percent", {"stat": "Average"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Percent",
+              "min": 0,
+              "max": 100
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "Disk Space Usage",
+          "metrics": [
+            ["CWAgent", "disk_used_percent", {"stat": "Average"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Percent",
+              "min": 0,
+              "max": 100
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "S3 Bucket Size",
+          "metrics": [
+            ["AWS/S3", "BucketSizeBytes", {"stat": "Average"}]
+          ],
+          "region": "us-east-1",
+          "period": 86400,
+          "yAxis": {
+            "left": {
+              "label": "Bytes"
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "CloudFront Requests",
+          "metrics": [
+            ["AWS/CloudFront", "Requests", {"stat": "Sum"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Count"
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "properties": {
+          "title": "CloudFront Error Rate",
+          "metrics": [
+            ["AWS/CloudFront", "4xxErrorRate", {"stat": "Average"}],
+            [".", "5xxErrorRate", {"stat": "Average"}]
+          ],
+          "region": "us-east-1",
+          "period": 300,
+          "yAxis": {
+            "left": {
+              "label": "Percent"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "alarms": [
+    {
+      "AlarmName": "TownCar-HighAPIResponseTime",
+      "MetricName": "TargetResponseTime",
+      "Namespace": "AWS/ApplicationELB",
+      "Statistic": "Average",
+      "Period": 300,
+      "EvaluationPeriods": 2,
+      "Threshold": 2.0,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "AlarmDescription": "Alert when API response time exceeds 2 seconds",
+      "ActionsEnabled": true
+    },
+    {
+      "AlarmName": "TownCar-HighErrorRate",
+      "MetricName": "HTTPCode_Target_5XX_Count",
+      "Namespace": "AWS/ApplicationELB",
+      "Statistic": "Sum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "Threshold": 10,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "AlarmDescription": "Alert when 5XX errors exceed 10 in 5 minutes",
+      "ActionsEnabled": true
+    },
+    {
+      "AlarmName": "TownCar-HighDatabaseConnections",
+      "MetricName": "DatabaseConnections",
+      "Namespace": "AWS/RDS",
+      "Statistic": "Average",
+      "Period": 300,
+      "EvaluationPeriods": 2,
+      "Threshold": 80,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "AlarmDescription": "Alert when database connections exceed 80",
+      "ActionsEnabled": true
+    },
+    {
+      "AlarmName": "TownCar-HighDatabaseCPU",
+      "MetricName": "CPUUtilization",
+      "Namespace": "AWS/RDS",
+      "Statistic": "Average",
+      "Period": 300,
+      "EvaluationPeriods": 3,
+      "Threshold": 80,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "AlarmDescription": "Alert when database CPU exceeds 80%",
+      "ActionsEnabled": true
+    },
+    {
+      "AlarmName": "TownCar-LowCacheHitRate",
+      "MetricName": "CacheHitRate",
+      "Namespace": "AWS/ElastiCache",
+      "Statistic": "Average",
+      "Period": 300,
+      "EvaluationPeriods": 3,
+      "Threshold": 70,
+      "ComparisonOperator": "LessThanThreshold",
+      "AlarmDescription": "Alert when cache hit rate drops below 70%",
+      "ActionsEnabled": true
+    },
+    {
+      "AlarmName": "TownCar-HighEC2CPU",
+      "MetricName": "CPUUtilization",
+      "Namespace": "AWS/EC2",
+      "Statistic": "Average",
+      "Period": 300,
+      "EvaluationPeriods": 3,
+      "Threshold": 85,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "AlarmDescription": "Alert when EC2 CPU exceeds 85%",
+      "ActionsEnabled": true
+    },
+    {
+      "AlarmName": "TownCar-HighMemoryUsage",
+      "MetricName": "mem_used_percent",
+      "Namespace": "CWAgent",
+      "Statistic": "Average",
+      "Period": 300,
+      "EvaluationPeriods": 3,
+      "Threshold": 90,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "AlarmDescription": "Alert when memory usage exceeds 90%",
+      "ActionsEnabled": true
+    },
+    {
+      "AlarmName": "TownCar-HighDiskUsage",
+      "MetricName": "disk_used_percent",
+      "Namespace": "CWAgent",
+      "Statistic": "Average",
+      "Period": 300,
+      "EvaluationPeriods": 2,
+      "Threshold": 85,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "AlarmDescription": "Alert when disk usage exceeds 85%",
+      "ActionsEnabled": true
+    }
+  ]
+}

@@ -1,0 +1,778 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  CUSTOMER
+  STAFF
+  ADMIN
+  MANAGER
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum PaymentMethodType {
+  CREDIT_CARD
+  DEBIT_CARD
+  CASH
+  BANK_TRANSFER
+  MOBILE_PAYMENT
+  LOYALTY_POINTS
+}
+
+enum ServiceCategory {
+  OIL_CHANGE
+  BRAKE_SERVICE
+  TIRE_SERVICE
+  ENGINE_REPAIR
+  TRANSMISSION
+  ELECTRICAL
+  AC_HEATING
+  INSPECTION
+  DETAILING
+  DIAGNOSTIC
+  BATTERY
+  ALIGNMENT
+  SUSPENSION
+  EXHAUST
+  OTHER
+}
+
+enum NotificationType {
+  APPOINTMENT_REMINDER
+  APPOINTMENT_CONFIRMED
+  APPOINTMENT_CANCELLED
+  SERVICE_COMPLETED
+  PAYMENT_RECEIVED
+  LOYALTY_POINTS_EARNED
+  MAINTENANCE_DUE
+  PROMOTION
+  GENERAL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum LoyaltyTransactionType {
+  EARNED
+  REDEEMED
+  EXPIRED
+  ADJUSTMENT
+}
+
+enum DocumentType {
+  INVOICE
+  RECEIPT
+  ESTIMATE
+  SERVICE_REPORT
+  INSPECTION_REPORT
+  WARRANTY
+  INSURANCE
+  REGISTRATION
+  OTHER
+}
+
+enum StaffScheduleStatus {
+  AVAILABLE
+  BUSY
+  BREAK
+  OFF_DUTY
+}
+
+enum VehicleInsuranceStatus {
+  ACTIVE
+  EXPIRED
+  PENDING
+  CANCELLED
+}
+
+// ============================================
+// CORE USER MODELS
+// ============================================
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  phone         String?   @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  role          UserRole  @default(CUSTOMER)
+  isActive      Boolean   @default(true)
+  isVerified    Boolean   @default(false)
+  loyaltyPoints Int       @default(0)
+  profileImage  String?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  // Relations
+  customer            Customer?
+  staff               Staff?
+  addresses           Address[]
+  appointments        Appointment[]
+  reviews             Review[]
+  notifications       Notification[]
+  loyaltyTransactions LoyaltyTransaction[]
+  auditLogs           AuditLog[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([role])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Customer {
+  id                   String    @id @default(uuid())
+  userId               String    @unique
+  dateOfBirth          DateTime?
+  preferredContactTime String?
+  notes                String?
+  emergencyContact     String?
+  emergencyPhone       String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  // Relations
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicles Vehicle[]
+
+  @@index([userId])
+  @@map("customers")
+}
+
+model Staff {
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  employeeId      String    @unique
+  position        String
+  department      String?
+  hireDate        DateTime
+  hourlyRate      Decimal?  @db.Decimal(10, 2)
+  specialization  String[]
+  certifications  String[]
+  isAvailable     Boolean   @default(true)
+  terminationDate DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  schedules    StaffSchedule[]
+
+  @@index([userId])
+  @@index([employeeId])
+  @@map("staff")
+}
+
+model Address {
+  id           String   @id @default(uuid())
+  userId       String
+  addressType  String   @default("HOME") // HOME, WORK, BILLING
+  street       String
+  city         String
+  state        String
+  postalCode   String
+  country      String   @default("USA")
+  isDefault    Boolean  @default(false)
+  latitude     Float?
+  longitude    Float?
+  instructions String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ============================================
+// VEHICLE MODELS
+// ============================================
+
+model VehicleMake {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  country   String?
+  logoUrl   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  models   VehicleModel[]
+  vehicles Vehicle[]
+
+  @@index([name])
+  @@map("vehicle_makes")
+}
+
+model VehicleModel {
+  id         String   @id @default(uuid())
+  makeId     String
+  name       String
+  year       Int?
+  bodyType   String? // Sedan, SUV, Truck, etc.
+  engineType String? // Gasoline, Diesel, Electric, Hybrid
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  make     VehicleMake @relation(fields: [makeId], references: [id], onDelete: Cascade)
+  vehicles Vehicle[]
+
+  @@unique([makeId, name, year])
+  @@index([makeId])
+  @@map("vehicle_models")
+}
+
+model Vehicle {
+  id                    String                 @id @default(uuid())
+  customerId            String
+  makeId                String
+  modelId               String
+  vin                   String?                @unique
+  licensePlate          String                 @unique
+  year                  Int
+  color                 String?
+  mileage               Int                    @default(0)
+  fuelType              String?
+  transmissionType      String?
+  engineSize            String?
+  nickname              String?
+  purchaseDate          DateTime?
+  insuranceProvider     String?
+  insurancePolicyNumber String?
+  insuranceExpiryDate   DateTime?
+  insuranceStatus       VehicleInsuranceStatus @default(ACTIVE)
+  registrationNumber    String?
+  registrationExpiry    DateTime?
+  notes                 String?
+  isActive              Boolean                @default(true)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  deletedAt             DateTime?
+
+  // Relations
+  customer             Customer              @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  make                 VehicleMake           @relation(fields: [makeId], references: [id])
+  model                VehicleModel          @relation(fields: [modelId], references: [id])
+  appointments         Appointment[]
+  serviceHistory       ServiceHistory[]
+  maintenanceReminders MaintenanceReminder[]
+  documents            Document[]
+
+  @@index([customerId])
+  @@index([makeId])
+  @@index([modelId])
+  @@index([vin])
+  @@index([licensePlate])
+  @@map("vehicles")
+}
+
+// ============================================
+// SERVICE MODELS
+// ============================================
+
+model Service {
+  id                 String          @id @default(uuid())
+  name               String
+  description        String?
+  category           ServiceCategory
+  basePrice          Decimal         @db.Decimal(10, 2)
+  duration           Int // in minutes
+  isActive           Boolean         @default(true)
+  requiresInspection Boolean         @default(false)
+  warrantyDuration   Int? // in days
+  imageUrl           String?
+  popularityScore    Int             @default(0)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  // Relations
+  appointmentServices AppointmentService[]
+  packageServices     PackageService[]
+  inventoryUsage      InventoryUsage[]
+  serviceHistory      ServiceHistory[]
+
+  @@index([category])
+  @@index([isActive])
+  @@map("services")
+}
+
+model ServicePackage {
+  id              String    @id @default(uuid())
+  name            String
+  description     String?
+  totalPrice      Decimal   @db.Decimal(10, 2)
+  discountPercent Decimal?  @db.Decimal(5, 2)
+  isActive        Boolean   @default(true)
+  validFrom       DateTime?
+  validUntil      DateTime?
+  imageUrl        String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  services PackageService[]
+
+  @@index([isActive])
+  @@map("service_packages")
+}
+
+model PackageService {
+  id           String   @id @default(uuid())
+  packageId    String
+  serviceId    String
+  quantity     Int      @default(1)
+  customPrice  Decimal? @db.Decimal(10, 2)
+  isOptional   Boolean  @default(false)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  // Relations
+  package ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  service Service        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, serviceId])
+  @@index([packageId])
+  @@index([serviceId])
+  @@map("package_services")
+}
+
+// ============================================
+// APPOINTMENT MODELS
+// ============================================
+
+model Appointment {
+  id                 String            @id @default(uuid())
+  appointmentNumber  String            @unique
+  customerId         String
+  vehicleId          String
+  staffId            String?
+  scheduledAt        DateTime
+  completedAt        DateTime?
+  status             AppointmentStatus @default(PENDING)
+  estimatedCost      Decimal?          @db.Decimal(10, 2)
+  actualCost         Decimal?          @db.Decimal(10, 2)
+  estimatedDuration  Int? // in minutes
+  actualDuration     Int? // in minutes
+  notes              String?
+  internalNotes      String?
+  cancellationReason String?
+  reminderSent       Boolean           @default(false)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  deletedAt          DateTime?
+
+  // Relations
+  customer  User                 @relation(fields: [customerId], references: [id])
+  vehicle   Vehicle              @relation(fields: [vehicleId], references: [id])
+  staff     Staff?               @relation(fields: [staffId], references: [id])
+  services  AppointmentService[]
+  payments  Payment[]
+  reviews   Review[]
+  documents Document[]
+
+  @@index([customerId])
+  @@index([vehicleId])
+  @@index([staffId])
+  @@index([scheduledAt])
+  @@index([status])
+  @@index([appointmentNumber])
+  @@map("appointments")
+}
+
+model AppointmentService {
+  id            String   @id @default(uuid())
+  appointmentId String
+  serviceId     String
+  quantity      Int      @default(1)
+  unitPrice     Decimal  @db.Decimal(10, 2)
+  totalPrice    Decimal  @db.Decimal(10, 2)
+  discount      Decimal? @db.Decimal(10, 2)
+  taxAmount     Decimal? @db.Decimal(10, 2)
+  notes         String?
+  isCompleted   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service     Service     @relation(fields: [serviceId], references: [id])
+
+  @@unique([appointmentId, serviceId])
+  @@index([appointmentId])
+  @@index([serviceId])
+  @@map("appointment_services")
+}
+
+model ServiceHistory {
+  id                 String   @id @default(uuid())
+  vehicleId          String
+  serviceId          String
+  appointmentId      String?
+  servicedAt         DateTime
+  mileageAtService   Int
+  cost               Decimal  @db.Decimal(10, 2)
+  performedBy        String?
+  notes              String?
+  nextServiceDue     DateTime?
+  nextServiceMileage Int?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  // Relations
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@index([vehicleId])
+  @@index([serviceId])
+  @@index([servicedAt])
+  @@map("service_history")
+}
+
+// ============================================
+// PAYMENT MODELS
+// ============================================
+
+model Payment {
+  id              String            @id @default(uuid())
+  appointmentId   String
+  amount          Decimal           @db.Decimal(10, 2)
+  taxAmount       Decimal?          @db.Decimal(10, 2)
+  totalAmount     Decimal           @db.Decimal(10, 2)
+  currency        String            @default("USD")
+  status          PaymentStatus     @default(PENDING)
+  method          PaymentMethodType
+  paymentMethodId String?
+  stripePaymentId String?           @unique
+  stripeInvoiceId String?
+  transactionDate DateTime          @default(now())
+  paidAt          DateTime?
+  refundedAt      DateTime?
+  refundAmount    Decimal?          @db.Decimal(10, 2)
+  refundReason    String?
+  notes           String?
+  receiptUrl      String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // Relations
+  appointment   Appointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  paymentMethod PaymentMethod? @relation(fields: [paymentMethodId], references: [id])
+
+  @@index([appointmentId])
+  @@index([status])
+  @@index([transactionDate])
+  @@index([stripePaymentId])
+  @@map("payments")
+}
+
+model PaymentMethod {
+  id                    String            @id @default(uuid())
+  userId                String
+  type                  PaymentMethodType
+  isDefault             Boolean           @default(false)
+  cardLast4             String?
+  cardBrand             String?
+  cardExpMonth          Int?
+  cardExpYear           Int?
+  stripePaymentMethodId String?           @unique
+  bankName              String?
+  accountLast4          String?
+  billingAddress        String?
+  isActive              Boolean           @default(true)
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  // Relations
+  payments Payment[]
+
+  @@index([userId])
+  @@map("payment_methods")
+}
+
+// ============================================
+// LOYALTY & REWARDS
+// ============================================
+
+model LoyaltyTransaction {
+  id            String                 @id @default(uuid())
+  userId        String
+  type          LoyaltyTransactionType
+  points        Int
+  description   String
+  appointmentId String?
+  expiresAt     DateTime?
+  createdAt     DateTime               @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("loyalty_transactions")
+}
+
+// ============================================
+// REVIEW & FEEDBACK
+// ============================================
+
+model Review {
+  id             String   @id @default(uuid())
+  appointmentId  String
+  customerId     String
+  rating         Int // 1-5
+  comment        String?
+  serviceQuality Int? // 1-5
+  staffBehavior  Int? // 1-5
+  cleanliness    Int? // 1-5
+  valueForMoney  Int? // 1-5
+  isPublished    Boolean  @default(true)
+  response       String?
+  respondedAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  customer    User        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId])
+  @@index([customerId])
+  @@index([rating])
+  @@index([createdAt])
+  @@map("reviews")
+}
+
+// ============================================
+// NOTIFICATION MODELS
+// ============================================
+
+model Notification {
+  id           String             @id @default(uuid())
+  userId       String
+  type         NotificationType
+  status       NotificationStatus @default(PENDING)
+  title        String
+  message      String
+  data         Json?
+  scheduledFor DateTime?
+  sentAt       DateTime?
+  readAt       DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ============================================
+// MAINTENANCE REMINDER
+// ============================================
+
+model MaintenanceReminder {
+  id               String    @id @default(uuid())
+  vehicleId        String
+  serviceType      String
+  description      String?
+  dueDate          DateTime?
+  dueMileage       Int?
+  reminderSent     Boolean   @default(false)
+  lastReminderSent DateTime?
+  isCompleted      Boolean   @default(false)
+  completedAt      DateTime?
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // Relations
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+  @@index([dueDate])
+  @@index([isCompleted])
+  @@map("maintenance_reminders")
+}
+
+// ============================================
+// INVENTORY MODELS
+// ============================================
+
+model Inventory {
+  id              String    @id @default(uuid())
+  itemName        String
+  itemCode        String    @unique
+  description     String?
+  category        String
+  quantity        Int       @default(0)
+  unitPrice       Decimal   @db.Decimal(10, 2)
+  reorderLevel    Int       @default(10)
+  reorderQuantity Int       @default(50)
+  supplier        String?
+  location        String?
+  expiryDate      DateTime?
+  isActive        Boolean   @default(true)
+  lastRestocked   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  usage InventoryUsage[]
+
+  @@index([itemCode])
+  @@index([category])
+  @@index([quantity])
+  @@map("inventory")
+}
+
+model InventoryUsage {
+  id          String   @id @default(uuid())
+  inventoryId String
+  serviceId   String
+  quantity    Int
+  usedAt      DateTime @default(now())
+  usedBy      String?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  inventory Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  service   Service   @relation(fields: [serviceId], references: [id])
+
+  @@index([inventoryId])
+  @@index([serviceId])
+  @@index([usedAt])
+  @@map("inventory_usage")
+}
+
+// ============================================
+// STAFF SCHEDULE
+// ============================================
+
+model StaffSchedule {
+  id         String              @id @default(uuid())
+  staffId    String
+  date       DateTime
+  startTime  DateTime
+  endTime    DateTime
+  status     StaffScheduleStatus @default(AVAILABLE)
+  breakStart DateTime?
+  breakEnd   DateTime?
+  notes      String?
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  // Relations
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+  @@index([date])
+  @@index([status])
+  @@map("staff_schedules")
+}
+
+// ============================================
+// DOCUMENT MODELS
+// ============================================
+
+model Document {
+  id            String       @id @default(uuid())
+  type          DocumentType
+  title         String
+  description   String?
+  fileUrl       String
+  fileName      String
+  fileSize      Int
+  mimeType      String
+  appointmentId String?
+  vehicleId     String?
+  uploadedBy    String?
+  isPublic      Boolean      @default(false)
+  expiryDate    DateTime?
+  metadata      Json?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  // Relations
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  vehicle     Vehicle?     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([type])
+  @@index([appointmentId])
+  @@index([vehicleId])
+  @@index([createdAt])
+  @@map("documents")
+}
+
+// ============================================
+// AUDIT LOG
+// ============================================
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String
+  action     String
+  entityType String
+  entityId   String
+  changes    Json?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

@@ -1,0 +1,84 @@
+{
+  "environment": "staging",
+  "region": "us-east-1",
+  "project": "towncar",
+  "vpc": {
+    "cidr": "10.1.0.0/16",
+    "availability_zones": ["us-east-1a", "us-east-1b", "us-east-1c"],
+    "enable_dns_hostnames": true,
+    "enable_dns_support": true
+  },
+  "rds": {
+    "identifier": "towncar-staging-db",
+    "engine": "postgres",
+    "engine_version": "15.4",
+    "instance_class": "db.t3.small",
+    "allocated_storage": 50,
+    "storage_type": "gp3",
+    "storage_encrypted": true,
+    "database_name": "towncar_staging",
+    "master_username": "towncar_admin",
+    "multi_az": false,
+    "backup_retention_period": 3,
+    "backup_window": "03:00-04:00",
+    "maintenance_window": "Mon:04:00-Mon:05:00",
+    "publicly_accessible": false,
+    "deletion_protection": false,
+    "skip_final_snapshot": false
+  },
+  "elasticache": {
+    "cluster_id": "towncar-staging-redis",
+    "engine": "redis",
+    "engine_version": "7.0",
+    "node_type": "cache.t3.small",
+    "num_cache_nodes": 2,
+    "port": 6379,
+    "parameter_group_family": "redis7",
+    "snapshot_retention_limit": 3,
+    "snapshot_window": "03:00-05:00",
+    "maintenance_window": "sun:05:00-sun:07:00",
+    "at_rest_encryption_enabled": true,
+    "transit_encryption_enabled": false,
+    "automatic_failover_enabled": true,
+    "multi_az_enabled": true
+  },
+  "s3": {
+    "bucket_name": "town-car-storage-staging",
+    "versioning": true,
+    "encryption": "AES256",
+    "lifecycle_rules": {
+      "transition_to_ia_days": 60,
+      "expire_temp_files_days": 7,
+      "expire_old_versions_days": 90
+    },
+    "cors_allowed_origins": ["https://staging.towncar.com"],
+    "public_access_block": {
+      "block_public_acls": true,
+      "block_public_policy": true,
+      "ignore_public_acls": true,
+      "restrict_public_buckets": true
+    }
+  },
+  "cloudfront": {
+    "enabled": true,
+    "price_class": "PriceClass_100",
+    "default_ttl": 3600,
+    "max_ttl": 86400,
+    "min_ttl": 0,
+    "aliases": ["staging.towncar.com"]
+  },
+  "monitoring": {
+    "enhanced_monitoring": true,
+    "monitoring_interval": 60,
+    "log_retention_days": 14,
+    "enable_cloudwatch_alarms": true,
+    "alarm_email": "devops@towncar.com"
+  },
+  "tags": {
+    "Environment": "staging",
+    "Project": "TownCar",
+    "ManagedBy": "Terraform",
+    "CostCenter": "Development",
+    "Team": "Engineering"
+  }
+}

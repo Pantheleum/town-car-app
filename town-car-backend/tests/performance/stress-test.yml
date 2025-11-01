@@ -1,0 +1,50 @@
+config:
+  target: 'http://localhost:3000'
+  phases:
+    # Gradual ramp up
+    - duration: 300
+      arrivalRate: 1
+      rampTo: 200
+      name: "Ramp up to stress level"
+    # Sustained stress
+    - duration: 600
+      arrivalRate: 200
+      name: "Sustained stress test"
+    # Beyond capacity
+    - duration: 180
+      arrivalRate: 300
+      name: "Beyond capacity"
+    # Recovery
+    - duration: 120
+      arrivalRate: 50
+      name: "Recovery period"
+
+  http:
+    timeout: 15
+    pool: 100
+
+  plugins:
+    expect: {}
+
+scenarios:
+  - name: "Stress Test - API Endpoints"
+    flow:
+      # Health check
+      - get:
+          url: "/health"
+          expect:
+            - statusCode: 200
+
+      # Services endpoint
+      - get:
+          url: "/api/v1/services"
+          expect:
+            - statusCode: 200
+
+      # Vehicle makes
+      - get:
+          url: "/api/v1/vehicles/makes"
+          expect:
+            - statusCode: 200
+
+      - think: 1
